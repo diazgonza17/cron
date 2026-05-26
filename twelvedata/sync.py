@@ -1,33 +1,28 @@
 from __future__ import annotations
 
 import sys
-import json
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from decimal import Decimal
 from pathlib import Path
-from typing import Dict, Iterable, List, Tuple
 
 import pandas as pd
 import psycopg
 
-from utils.assets import Asset, load_assets
+from utils.assets import load_assets
 from utils.envs import get_envs
-from utils.prices import PriceRow, fetch_existing_prices, diff_prices, upsert_prices
-from utils.log import utc_now_iso, write_jsonl, log_sync_events
+from utils.prices import fetch_existing_prices, diff_prices, upsert_prices
+from utils.log import log_sync_events
 from utils.csv import validate_and_load_csv, validate_csv_symbols_against_assets, build_price_rows
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ASSETS_PATH = REPO_ROOT / "assets.json"
 CSV_PATH = REPO_ROOT / "out" / "twelvedata_prices.csv"
 LOG_DIR = REPO_ROOT / "out"
-LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 # ----------------------------
 # Main
 # ----------------------------
 
 def main() -> None:
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
     envs = get_envs(required_envs=["DATABASE_URL", "RUN_ID"])
     database_url = envs.database_url
     run_id = envs.run_id

@@ -11,15 +11,19 @@ def main() -> None:
     run_id = make_run_id()
     os.environ["RUN_ID"] = run_id
     print("== Step 1/2: fetch ==")
-    fetch()
+    failed = fetch()
 
     print("== Step 2/2: sync ==")
     sync()
 
+    if failed:
+        print(f"  ! fetch failed for: {', '.join(failed)}")
+        sys.exit(1)
+
     print("== Done ==")
 
 if __name__ == "__main__":
-    try: 
+    try:
         main()
     except Exception as e:
         print(f"  ! error during execution: {e}")

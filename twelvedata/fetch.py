@@ -23,8 +23,6 @@ ASSETS_PATH = REPO_ROOT / "assets.json"
 CACHE_DIR = REPO_ROOT / "twelvedata" / "cache"
 OUT_PATH = REPO_ROOT / "out" / "twelvedata_prices.csv"
 
-OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-
 OUTPUT_SIZE = "30" # 30 days
 INTERVAL = "1day"
 
@@ -122,7 +120,8 @@ def _normalize(payload: Dict[str, Any], symbol: str, exchange: Optional[str]) ->
 # Main
 # ----------------------------
 
-def main() -> None:
+def main() -> list[str]:
+    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     envs = get_envs(required_envs=["TWELVEDATA_API_KEY"])
     api_key = envs.twelvedata_api_key
     force_refresh = envs.force_refresh
@@ -134,37 +133,41 @@ def main() -> None:
     print(f"Loaded {len(td_assets)} twelve data assets (total: {len(assets)}) from {ASSETS_PATH}")
 
     all_rows: List[pd.DataFrame] = []
+    failed_symbols: list[str] = []
 
     for asset in td_assets:
         symbol = asset.twelvedata_symbol
         exchange = asset.twelvedata_exchange
-        
+
         cache_path, cached_df = _get_cached_data(symbol, exchange, start_date, end_date, force_refresh)
         if cached_df is not None:
             all_rows.append(cached_df)
             continue
-        
+
         print(f"Fetching {symbol} exchange={exchange or 'none'}...")
         payload = _request_time_series(api_key, symbol, exchange, start_date, end_date)
         if not payload:
             print(f"  WARNING: no data returned for <{symbol:<10} exchange={exchange or 'none'}>, skipping.")
+            failed_symbols.append(symbol)
             continue
-        
+
         out = _normalize(payload, symbol, exchange)
-        if out.empty: 
+        if out.empty:
             print(f"  WARNING: no values for <{symbol:<10} exchange={exchange or 'none'}>, skipping")
+            failed_symbols.append(symbol)
             continue
-            
+
         out.to_csv(cache_path, index=False)
         all_rows.append(out)
-    
+
     if not all_rows:
         raise SystemExit("No data fetched for any symbol.")
-    
+
     final_df = pd.concat(all_rows, ignore_index=True)
     final_df = final_df.sort_values(by=["twelvedata_symbol", "as_of_date"], ascending=[True, True])
     final_df.to_csv(OUT_PATH, index=False)
     print(f"Wrote {len(final_df)} rows to {OUT_PATH}")
+    return failed_symbols
 
 if __name__ == "__main__":
     main()

@@ -10,12 +10,16 @@ from twelvedata.sync import main as sync
 def main() -> None:
     run_id = make_run_id()
     os.environ["RUN_ID"] = run_id
-    
+
     print("== Step 1/2: fetch ==")
-    fetch()
+    failed = fetch()
 
     print("== Step 2/2: sync ==")
     sync()
+
+    if failed:
+        print(f"  ! fetch failed for: {', '.join(failed)}")
+        sys.exit(1)
 
     print("== Done ==")
 

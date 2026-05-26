@@ -1,5 +1,5 @@
-import os
-import json
+from __future__ import annotations
+
 import time
 import random
 from datetime import date
@@ -18,8 +18,6 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 ASSETS_PATH = REPO_ROOT / "assets.json"
 CACHE_DIR = REPO_ROOT / "yahoo_finance" / "cache"
 OUT_PATH = REPO_ROOT / "out" / "yahoo_finance_prices.csv"
-
-OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 PERIOD = "1mo"
 INTERVAL = "1d"
@@ -80,7 +78,8 @@ def _normalize(df: pd.DataFrame, ticker: str) -> pd.DataFrame:
 # Main
 # ----------------------------
 
-def main() -> None:
+def main() -> list[str]:
+    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     envs = get_envs()
     force_refresh = envs.force_refresh
     start_date = envs.start_date
@@ -91,8 +90,9 @@ def main() -> None:
     print(f"Loaded {len(yf_assets)} yahoo finance assets (total: {len(assets)}) from {ASSETS_PATH}")
 
     all_rows: List[pd.DataFrame] = []
+    failed_tickers: list[str] = []
 
-    for asset in yf_assets: 
+    for asset in yf_assets:
         ticker = asset.yfinance_symbol
 
         cache_path, cached_df = _get_cached_data(ticker, start_date, end_date, force_refresh)
@@ -104,24 +104,27 @@ def main() -> None:
         df = _download_close_prices(ticker, start_date, end_date)
         if df is None or df.empty:
             print(f"  WARNING: no data returned for <{ticker:<10}>, skipping.")
+            failed_tickers.append(ticker)
             continue
 
         out = _normalize(df, ticker)
-        if out.empty: 
+        if out.empty:
             print(f"  WARNING: no values for <{ticker:<10}>, skipping")
+            failed_tickers.append(ticker)
             continue
 
         out.to_csv(cache_path, index=False)
         all_rows.append(out)
         time.sleep(random.uniform(0.0, 1.0))  # Sleep to avoid hitting rate limits
 
-    if not all_rows: 
+    if not all_rows:
         raise SystemExit("No data fetched for any ticker.")
 
     final_df = pd.concat(all_rows, ignore_index=True)
     final_df = final_df.sort_values(by=["yfinance_symbol", "as_of_date"], ascending=[True, True])
     final_df.to_csv(OUT_PATH, index=False)
     print(f"Wrote {len(final_df)} rows to {OUT_PATH}")
+    return failed_tickers
 
 if __name__ == "__main__":
     main()
