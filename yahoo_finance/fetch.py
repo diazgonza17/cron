@@ -57,6 +57,9 @@ def _normalize(df: pd.DataFrame, ticker: str) -> pd.DataFrame:
     df = df.reset_index()
     df.columns = [c[0] if isinstance(c, tuple) else c for c in df.columns]
 
+    if "Date" not in df.columns and "index" in df.columns:
+        df = df.rename(columns={"index": "Date"})
+
     if "Date" not in df.columns or "Close" not in df.columns:
         raise SystemExit("Invalid data returned from Yahoo Finance")
 
