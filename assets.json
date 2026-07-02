@@ -21,6 +21,13 @@
     "twelvedata_exchange": "NASDAQ"
   },
   {
+    "asset_id": "SCHD",
+    "account_id": "bullmarket-us",
+    "quote_currency": "USD",
+    "twelvedata_symbol": "SCHD",
+    "twelvedata_exchange": "NYSE"
+  },
+  {
     "asset_id": "USD/ARS",
     "account_id": "bullmarket",
     "quote_currency": "ARS",
