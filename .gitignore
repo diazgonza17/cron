@@ -7,7 +7,15 @@ env/
 __pycache__/
 *.pyc
 
+# Test / coverage artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+
 # Generated files
 *.csv
 *.jsonl
+
+# macOS
+.DS_Store
 

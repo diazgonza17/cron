@@ -11,6 +11,7 @@ from utils.envs import get_envs
 from utils.prices import fetch_existing_prices, diff_prices, upsert_prices
 from utils.log import log_sync_events
 from utils.csv import validate_and_load_csv, validate_csv_symbols_against_assets, build_price_rows
+from utils.cli import run_entrypoint
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ASSETS_PATH = REPO_ROOT / "assets.json"
@@ -68,4 +69,4 @@ def main() -> None:
         sys.exit(1)
                 
 if __name__ == "__main__":
-    main()
+    run_entrypoint(main)

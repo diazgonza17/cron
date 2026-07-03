@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from utils.errors import ValidationError
+
 @dataclass(frozen=True)
 class Asset:
     asset_id: str
@@ -19,7 +21,7 @@ class Asset:
 def load_assets(path: Path) -> List[Asset]:
     raw = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(raw, list):
-        raise ValueError(f"Expected list in {path}, got {type(raw)}")
+        raise ValidationError(f"Expected list in {path}, got {type(raw)}")
     
     out: List[Asset] = []
     for a in raw:
@@ -28,11 +30,11 @@ def load_assets(path: Path) -> List[Asset]:
         
         for key in ("asset_id", "account_id", "quote_currency"):
             if key not in a:
-                raise ValueError(f"Asset entry {a} is missing required key '{key}'")
+                raise ValidationError(f"Asset entry {a} is missing required key '{key}'")
         
         quote_currency = a["quote_currency"]
         if quote_currency not in ("ARS", "USD"):
-            raise ValueError(f"Unsupported quote_currency '{quote_currency}' in asset {a}")
+            raise ValidationError(f"Unsupported quote_currency '{quote_currency}' in asset {a}")
         
         asset = Asset(
             asset_id=a["asset_id"],

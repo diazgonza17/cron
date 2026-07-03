@@ -15,6 +15,7 @@ from utils.assets import load_assets
 from utils.envs import get_envs
 from utils.cache import is_cache_fresh, cache_age_seconds, generate_cache_path
 from utils.retry import retry_with_backoff
+from utils.cli import run_entrypoint
 
 BASE_URL = "https://api.twelvedata.com"
 
@@ -87,7 +88,7 @@ def _normalize(payload: Dict[str, Any], symbol: str, exchange: Optional[str]) ->
     if not isinstance(values, list) or not values:
         return pd.DataFrame()
     
-    rows: List[Dict[str, any]] = []
+    rows: List[Dict[str, Any]] = []
     for v in values:
         dt = v.get("datetime")
         close = v.get("close")
@@ -170,4 +171,4 @@ def main() -> list[str]:
     return failed_symbols
 
 if __name__ == "__main__":
-    main()
+    run_entrypoint(main)

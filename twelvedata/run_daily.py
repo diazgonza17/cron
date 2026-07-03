@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import sys
 
+from utils.cli import run_entrypoint
 from utils.log import make_run_id
 from twelvedata.fetch import main as fetch
 from twelvedata.sync import main as sync
@@ -24,8 +25,4 @@ def main() -> None:
     print("== Done ==")
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception as e:
-        print(f"  ! error during execution: {e}")
-        raise
+    run_entrypoint(main)

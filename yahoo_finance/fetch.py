@@ -13,6 +13,8 @@ from utils.assets import Asset, load_assets
 from utils.envs import get_envs
 from utils.cache import is_cache_fresh, cache_age_seconds, generate_cache_path
 from utils.retry import retry_with_backoff
+from utils.errors import DataError
+from utils.cli import run_entrypoint
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ASSETS_PATH = REPO_ROOT / "assets.json"
@@ -59,7 +61,7 @@ def _normalize(df: pd.DataFrame, ticker: str) -> pd.DataFrame:
         df = df.rename(columns={"index": "Date"})
 
     if "Date" not in df.columns or "Close" not in df.columns:
-        raise SystemExit("Invalid data returned from Yahoo Finance")
+        raise DataError("Invalid data returned from Yahoo Finance")
 
     out = pd.DataFrame()
     out["as_of_date"] = pd.to_datetime(df["Date"], errors="coerce").dt.date
@@ -127,4 +129,4 @@ def main() -> list[str]:
     return failed_tickers
 
 if __name__ == "__main__":
-    main()
+    run_entrypoint(main)

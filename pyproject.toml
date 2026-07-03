@@ -1,0 +1,18 @@
+[tool.pytest.ini_options]
+# Where the tests live.
+testpaths = ["tests"]
+# Add the repo root to sys.path so tests can `import utils`, `import yahoo_finance`,
+# etc. Needed because the packages have no __init__.py (they are namespace packages).
+pythonpath = ["."]
+# -ra: show a short summary of all non-passing tests at the end.
+# --import-mode=importlib: modern import mode; lets test files in different
+# folders share a basename (e.g. two test_fetch_normalize.py) without clashing.
+addopts = "-ra --import-mode=importlib"
+markers = [
+    "unit: fast test with no network or database (default).",
+    "integration: needs a real database; deselected by default (run with -m integration).",
+]
+
+[tool.coverage.run]
+# When measuring coverage, only count our own code (not tests or the venv).
+source = ["utils", "yahoo_finance", "twelvedata"]

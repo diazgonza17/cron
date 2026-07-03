@@ -1,1 +1,93 @@
 # guitracker
+
+Daily price-ingestion pipeline for financial assets (stocks/CEDEARs, crypto, FX).
+It fetches closing prices from external providers, normalizes them, and upserts
+them into a Postgres table. Runs unattended via GitHub Actions.
+
+## How it works
+
+```
+assets.json  ─►  fetch  ─►  out/*.csv  ─►  sync  ─►  Postgres (prices_snapshots)
+(catalog)       (download,   (artifact)    (diff +
+                cache, retry)              upsert)
+```
+
+There is one pipeline per data source, each a `fetch` + `sync` pair orchestrated
+by `run_daily`:
+
+- **`yahoo_finance/`** — uses the `yfinance` library. For assets with a `yfinance_symbol`.
+- **`twelvedata/`** — uses the Twelve Data HTTP API. For assets with a `twelvedata_symbol`.
+
+Shared logic lives in **`utils/`**: asset loading, caching, CSV validation, env
+parsing, retry/backoff, the price diff, and logging.
+
+### The data model
+
+- **`assets.json`** is the source of truth: a list of assets, each mapping a
+  logical `asset_id` + `account_id` to a provider symbol.
+- **fetch** downloads recent daily closes, writes a per-asset CSV cache (24h TTL)
+  and a combined `out/<source>_prices.csv`.
+- **sync** validates that CSV, compares each `(as_of_date, asset_id, account_id)`
+  against the `prices_snapshots` table, and inserts/updates only what changed.
+  Every run appends a JSONL audit log under `out/`.
+
+The `prices_snapshots` table is keyed on `(as_of_date, asset_id, account_id)`
+(the `ON CONFLICT` target of the upsert). Note: the table DDL is not yet
+versioned in this repo — see the open items below.
+
+## Adding an asset
+
+Add an entry to `assets.json`. Required for every asset:
+
+```json
+{ "asset_id": "AAPL", "account_id": "bullmarket", "quote_currency": "ARS" }
+```
+
+`quote_currency` must be `ARS` or `USD`. Then add the fields for its source:
+
+- **Yahoo Finance:** add `"yfinance_symbol": "AAPL.BA"`.
+- **Twelve Data:** add `"twelvedata_symbol": "BTC/USD"` and, if needed,
+  `"twelvedata_exchange": "BINANCE"` (use `""` for FX pairs like `USD/ARS`).
+
+## Running locally
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+# Fetch + sync for one source (needs the env vars below):
+python -m yahoo_finance.run_daily
+python -m twelvedata.run_daily
+```
+
+### Environment variables
+
+| Var | Used by | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | sync | Postgres connection string (required to sync). |
+| `TWELVEDATA_API_KEY` | twelvedata fetch | Required for the Twelve Data pipeline. |
+| `FORCE_REFRESH` | fetch | `true` to ignore the cache. Default `false`. |
+| `START_DATE` / `END_DATE` | fetch | Optional backfill range (`YYYY-MM-DD`, set both). |
+
+## Tests
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+pytest                        # run the unit suite
+pytest --cov                  # with a coverage report
+```
+
+Tests run automatically on every push and pull request (`.github/workflows/tests.yml`).
+
+The unit suite is fast and hits no network or database — external calls are
+faked. Tests that need a **real Postgres** are marked `@pytest.mark.integration`
+and are deselected by default; run them explicitly with `pytest -m integration`.
+(That suite is reserved for once the `prices_snapshots` DDL is versioned.)
+
+## Open items
+
+- Version the `prices_snapshots` schema (table + unique constraint + indexes).
+- Quantize fetched prices to the DB column scale (avoids spurious daily updates).
+- Fix empty-symbol validation (currently an empty symbol reads as `"nan"` —
+  covered by an `xfail` test in `tests/utils/test_csv.py`).
+- Collapse the near-duplicate yahoo/twelvedata pipelines behind one abstraction.
