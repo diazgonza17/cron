@@ -16,6 +16,17 @@ htmlcov/
 *.csv
 *.jsonl
 
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Local Metabase runtime (see docs/metabase-setup.md)
+/run-metabase.bat
+/metabase.jar
+/metabase.db*
+/plugins/
+
 # macOS
 .DS_Store
 

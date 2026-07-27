@@ -60,14 +60,20 @@ python -m yahoo_finance.run_daily
 python -m twelvedata.run_daily
 ```
 
+## Metabase dashboards
+
+The dashboards related to this project live in a shared Metabase application
+database on Neon. See the [local Metabase setup guide](docs/metabase-setup.md)
+for the reproducible Windows installation.
+
 ### Environment variables
 
-| Var | Used by | Notes |
-| --- | --- | --- |
-| `DATABASE_URL` | sync | Postgres connection string (required to sync). |
-| `TWELVEDATA_API_KEY` | twelvedata fetch | Required for the Twelve Data pipeline. |
-| `FORCE_REFRESH` | fetch | `true` to ignore the cache. Default `false`. |
-| `START_DATE` / `END_DATE` | fetch | Optional backfill range (`YYYY-MM-DD`, set both). |
+| Var                       | Used by          | Notes                                             |
+| ------------------------- | ---------------- | ------------------------------------------------- |
+| `DATABASE_URL`            | sync             | Postgres connection string (required to sync).    |
+| `TWELVEDATA_API_KEY`      | twelvedata fetch | Required for the Twelve Data pipeline.            |
+| `FORCE_REFRESH`           | fetch            | `true` to ignore the cache. Default `false`.      |
+| `START_DATE` / `END_DATE` | fetch            | Optional backfill range (`YYYY-MM-DD`, set both). |
 
 ## Tests
 
